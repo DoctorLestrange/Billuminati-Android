@@ -1,4 +1,4 @@
-package com.example
+package com.doctorlestrange.billuminati
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -17,31 +17,31 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.example.data.local.BilluminatiDatabase
-import com.example.data.local.PreferencesStore
-import com.example.data.repository.BilluminatiRepository
-import com.example.domain.engine.BillingEngine
-import com.example.domain.model.BankDetails
-import com.example.domain.model.BilluminatiBackup
-import com.example.domain.model.BusinessDefaults
-import com.example.domain.model.CatalogItem
-import com.example.domain.model.Invoice
-import com.example.domain.model.InvoiceLineItem
-import com.example.domain.model.InvoiceStatus
-import com.example.domain.model.PackagingType
-import com.example.domain.model.PartyDetails
-import com.example.domain.model.PdfOrientation
-import com.example.domain.model.PdfPageOptions
-import com.example.domain.model.PdfPaperSize
-import com.example.domain.model.TaxMode
-import com.example.service.InvoicePdfGenerator
-import com.example.service.LogoProcessor
-import com.example.ui.screens.CatalogScreen
-import com.example.ui.screens.DashboardScreen
-import com.example.ui.screens.InvoiceEditorScreen
-import com.example.ui.theme.BilluminatiTheme
-import com.example.ui.viewmodel.BilluminatiUiState
-import com.example.ui.viewmodel.DashboardMetrics
+import com.doctorlestrange.billuminati.data.local.BilluminatiDatabase
+import com.doctorlestrange.billuminati.data.local.PreferencesStore
+import com.doctorlestrange.billuminati.data.repository.BilluminatiRepository
+import com.doctorlestrange.billuminati.domain.engine.BillingEngine
+import com.doctorlestrange.billuminati.domain.model.BankDetails
+import com.doctorlestrange.billuminati.domain.model.BilluminatiBackup
+import com.doctorlestrange.billuminati.domain.model.BusinessDefaults
+import com.doctorlestrange.billuminati.domain.model.CatalogItem
+import com.doctorlestrange.billuminati.domain.model.Invoice
+import com.doctorlestrange.billuminati.domain.model.InvoiceLineItem
+import com.doctorlestrange.billuminati.domain.model.InvoiceStatus
+import com.doctorlestrange.billuminati.domain.model.PackagingType
+import com.doctorlestrange.billuminati.domain.model.PartyDetails
+import com.doctorlestrange.billuminati.domain.model.PdfOrientation
+import com.doctorlestrange.billuminati.domain.model.PdfPageOptions
+import com.doctorlestrange.billuminati.domain.model.PdfPaperSize
+import com.doctorlestrange.billuminati.domain.model.TaxMode
+import com.doctorlestrange.billuminati.service.InvoicePdfGenerator
+import com.doctorlestrange.billuminati.service.LogoProcessor
+import com.doctorlestrange.billuminati.ui.screens.CatalogScreen
+import com.doctorlestrange.billuminati.ui.screens.DashboardScreen
+import com.doctorlestrange.billuminati.ui.screens.InvoiceEditorScreen
+import com.doctorlestrange.billuminati.ui.theme.BilluminatiTheme
+import com.doctorlestrange.billuminati.ui.viewmodel.BilluminatiUiState
+import com.doctorlestrange.billuminati.ui.viewmodel.DashboardMetrics
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -309,9 +309,8 @@ class BilluminatiIntegrationTest {
                     onDeleteInvoice = {},
                     onStatusChange = { _, _ -> },
                     onUpdateFilters = { transform ->
-                        selectedFilterStatus = transform(com.example.domain.model.DashboardFilters()).statusFilter
-                    },
-                    onOpenBackupSettings = {}
+                        selectedFilterStatus = transform(com.doctorlestrange.billuminati.domain.model.DashboardFilters()).statusFilter
+                    }
                 )
             }
         }
@@ -599,8 +598,9 @@ class BilluminatiIntegrationTest {
     }
 
     @Test
-    fun buildConfig_reflectsReleaseVersion021() {
-        assertEquals("0.2.1", BuildConfig.VERSION_NAME)
-        assertEquals(3, BuildConfig.VERSION_CODE)
+    fun buildConfig_reflectsReleaseVersionAndApplicationId() {
+        assertEquals("0.2.2", BuildConfig.VERSION_NAME)
+        assertEquals(4, BuildConfig.VERSION_CODE)
+        assertEquals("com.doctorlestrange.billuminati", BuildConfig.APPLICATION_ID)
     }
 }

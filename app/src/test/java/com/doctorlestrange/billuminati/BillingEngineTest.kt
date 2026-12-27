@@ -1,19 +1,19 @@
-package com.example
+package com.doctorlestrange.billuminati
 
-import com.example.data.backup.BackupParseResult
-import com.example.data.backup.BackupSerializer
-import com.example.domain.engine.BillingEngine
-import com.example.domain.model.BusinessDefaults
-import com.example.domain.model.CatalogItem
-import com.example.domain.model.DashboardFilters
-import com.example.domain.model.DateFilterPreset
-import com.example.domain.model.Invoice
-import com.example.domain.model.InvoiceLineItem
-import com.example.domain.model.InvoiceStatus
-import com.example.domain.model.PackagingType
-import com.example.domain.model.PartyDetails
-import com.example.domain.model.PriceEntryMode
-import com.example.domain.model.TaxMode
+import com.doctorlestrange.billuminati.data.backup.BackupParseResult
+import com.doctorlestrange.billuminati.data.backup.BackupSerializer
+import com.doctorlestrange.billuminati.domain.engine.BillingEngine
+import com.doctorlestrange.billuminati.domain.model.BusinessDefaults
+import com.doctorlestrange.billuminati.domain.model.CatalogItem
+import com.doctorlestrange.billuminati.domain.model.DashboardFilters
+import com.doctorlestrange.billuminati.domain.model.DateFilterPreset
+import com.doctorlestrange.billuminati.domain.model.Invoice
+import com.doctorlestrange.billuminati.domain.model.InvoiceLineItem
+import com.doctorlestrange.billuminati.domain.model.InvoiceStatus
+import com.doctorlestrange.billuminati.domain.model.PackagingType
+import com.doctorlestrange.billuminati.domain.model.PartyDetails
+import com.doctorlestrange.billuminati.domain.model.PriceEntryMode
+import com.doctorlestrange.billuminati.domain.model.TaxMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -616,5 +616,41 @@ class BillingEngineTest {
         assertEquals(118.0, discCalc.discountAmount, 0.01)
         assertEquals(0.0, discCalc.totalLineAmount, 0.01)
         assertEquals(0.0, discCalc.taxableAmount, 0.01)
+    }
+
+    @Test
+    fun backupSerializer_preservesPartialTaxPercentWithoutClobberingToDefault18() {
+        val serializer = BackupSerializer()
+        val partialWebJson = """
+            {
+              "version": 2,
+              "invoices": [
+                {
+                  "invoiceNumber": "INV-2026-0991",
+                  "issueDate": "2026-12-01",
+                  "taxMode": "CGST_SGST",
+                  "items": [
+                    { "id": "t5", "name": "5% Essential Goods", "quantity": 2, "unitPrice": 100, "taxPercent": 5 },
+                    { "id": "t0", "name": "0% Exempt Grain", "quantity": 1, "unitPrice": 250, "taxPercent": 0 }
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val result = serializer.validateAndParseBackupJson(partialWebJson)
+        assertTrue("Expected Success, got $result", result is BackupParseResult.Success)
+        val items = (result as BackupParseResult.Success).backup.invoices.first().items
+        val item5 = items.first { it.id == "t5" }
+        assertEquals(5.0, item5.taxPercent, 0.001)
+        assertEquals(2.5, item5.cgstPercent, 0.001)
+        assertEquals(2.5, item5.sgstPercent, 0.001)
+        assertEquals(5.0, item5.igstPercent, 0.001)
+
+        val item0 = items.first { it.id == "t0" }
+        assertEquals(0.0, item0.taxPercent, 0.001)
+        assertEquals(0.0, item0.cgstPercent, 0.001)
+        assertEquals(0.0, item0.sgstPercent, 0.001)
+        assertEquals(0.0, item0.igstPercent, 0.001)
     }
 }
