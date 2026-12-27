@@ -21,7 +21,7 @@ What you expected to happen (including expected GST numbers or PDF layout if app
 What actually happened instead.
 
 ## Environment
-- **App Version**: e.g. `1.0`
+- **App Version**: e.g. `0.2.2`
 - **Device**: e.g. Pixel 8 / Samsung Galaxy Tab S9
 - **Android Version**: e.g. Android 15 (API 35)
 - **Theme / Orientation**: Light / Dark · Portrait / Landscape

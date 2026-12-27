@@ -8,7 +8,7 @@ Thank you for your interest in contributing to **Billuminati**! Contributions th
    ```bash
    git checkout -b feat/your-feature-name
    ```
-2. Open the project in **Android Studio** (SDK 36, JDK 17/21).
+2. Open the project in **Android Studio** (SDK 36.1, JDK 21).
 3. Verify the baseline build and tests pass before making changes:
    ```bash
    gradle :app:testDebugUnitTest :app:lintDebug

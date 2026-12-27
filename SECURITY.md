@@ -13,7 +13,7 @@ Billuminati for Android is built to protect sensitive business and financial dat
 
 | Version | Supported |
 |---|---|
-| `1.0.x` | Yes |
+| `0.2.x` | Yes |
 
 ## Reporting a Vulnerability
 

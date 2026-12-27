@@ -5,6 +5,25 @@ All notable changes to **Billuminati for Android** will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2026-12-27
+
+### Changed
+- **Package & Brand Identity**: Renamed Kotlin package, namespace, and `applicationId` to `com.doctorlestrange.billuminati` and updated author/license attribution to **DoctorLestrange**.
+- **Production Release Hardening**:
+  - Removed leftover template files (`metadata.json`, `.env.example`), unused Gradle plugins (`secrets`, `google-services`), and commented-out unused dependencies.
+  - Enabled R8 minification (`isMinifyEnabled = true`) and resource shrinking (`isShrinkResources = true`) for release builds with updated ProGuard keep rules.
+  - Switched debug builds to Android's standard default debug keystore and made release signing resilient with optional `KEY_ALIAS` support in GitHub Actions (decoding keystores strictly into `$RUNNER_TEMP`).
+- **Backup & UX Reliability**:
+  - Added atomic `toggleDarkTheme()` in DataStore and off-main-thread `suspend buildBackupJson()` reading fresh Room snapshots.
+  - Added `launchSingleTop = true` on editor/preview navigation, editor draft cleanup on Back exit, whitespace-stripping on GSTIN/IFSC input fields, `application/octet-stream` MIME fallback for JSON backup imports, cached `ImageBitmap` wrappers in PDF Preview, keyboard/nav-bar insets in `PdfSettingsBottomSheet`, and delete confirmation dialogs on Catalog presets.
+  - Added `wasDirty` protection in Settings so external Room updates do not overwrite unsaved Business Profile edits.
+
+### Fixed
+- **Partial JSON Backup Tax-Split Bug**: Fixed `BackupSerializer` so web/partial JSON items specifying `taxPercent` (e.g. `5%` or `0%`) without explicit `cgstPercent`/`sgstPercent`/`igstPercent` no longer get overwritten with Kotlin's `9/9/18` defaults.
+- **PDF Atomic Writes & Long Notes Pagination**: `InvoicePdfGenerator` now writes via a temp file + atomic rename and paginates long `notes`/`termsAndConditions` line-by-line so text never clips past the bottom margin.
+- **Structured Concurrency**: Stopped `LogoProcessor`, `PdfExportHelper`, and `InvoicePdfGenerator` from swallowing `CancellationException` inside `runCatching` blocks.
+- **Stale PDF Error State**: Cleared `currentPdfFile` and `renderedPages` when PDF generation/rendering fails so Share/Print/Save never export a stale file.
+
 ## [0.2.1] - 2026-11-27
 
 ### Added
