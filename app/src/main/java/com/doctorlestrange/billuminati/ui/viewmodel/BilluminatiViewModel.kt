@@ -31,7 +31,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -71,6 +73,8 @@ class BilluminatiViewModel(application: Application) : AndroidViewModel(applicat
     private val repository = BilluminatiRepository(database.dao(), preferencesStore)
     private val idCounter = AtomicLong(1L)
     private val isSaving = AtomicBoolean(false)
+    private val _isSavingInvoice = MutableStateFlow(false)
+    val isSavingInvoice: StateFlow<Boolean> = _isSavingInvoice.asStateFlow()
     private val pdfOptionsMutex = Mutex()
     private val duplicateMutex = Mutex()
 
@@ -95,6 +99,51 @@ class BilluminatiViewModel(application: Application) : AndroidViewModel(applicat
         initialValue = AppPreferences()
     )
 
+    private data class LedgerSnapshot(
+        val invoices: List<Invoice> = emptyList(),
+        val summaries: Map<String, InvoiceSummaryCalculation> = emptyMap(),
+        val metrics: DashboardMetrics = DashboardMetrics(),
+        val isLoaded: Boolean = false
+    )
+
+    private val ledgerSnapshot: StateFlow<LedgerSnapshot> = repository.invoicesFlow
+        .map { invoices ->
+            val (summaries, metrics) = computeSummariesAndMetrics(invoices)
+            LedgerSnapshot(
+                invoices = invoices,
+                summaries = summaries,
+                metrics = metrics,
+                isLoaded = true
+            )
+        }
+        .flowOn(Dispatchers.Default)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = LedgerSnapshot()
+        )
+
+    val invoiceCountFlow: StateFlow<Int> = ledgerSnapshot
+        .map { it.invoices.size }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = 0
+        )
+
+    val catalogFlow: StateFlow<List<CatalogItem>> = repository.catalogFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList()
+    )
+
+    val defaultsFlow: StateFlow<BusinessDefaults> = repository.businessDefaultsFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = BusinessDefaults()
+    )
+
     val hasUnsavedChanges: StateFlow<Boolean> = combine(
         _editingInvoice,
         _originalEditingInvoice,
@@ -113,25 +162,33 @@ class BilluminatiViewModel(application: Application) : AndroidViewModel(applicat
         initialValue = false
     )
 
+    /**
+     * Filtering/sorting ONLY combines precomputed [ledgerSnapshot] with [_filters], so typing in
+     * the search box, toggling themes, editing catalog presets, or updating seller defaults never
+     * recomputes GST summaries for every invoice.
+     */
     val uiState: StateFlow<BilluminatiUiState> = combine(
-        repository.invoicesFlow,
-        repository.catalogFlow,
-        repository.businessDefaultsFlow,
-        repository.preferencesFlow,
+        ledgerSnapshot,
+        catalogFlow,
+        defaultsFlow,
+        preferences,
         _filters
-    ) { invoices, catalog, defaults, prefs, filters ->
-        val (summaries, metrics) = computeSummariesAndMetrics(invoices)
-        val filtered = BillingEngine.filterAndSortInvoices(invoices, filters)
+    ) { ledger, catalog, defaults, prefs, filters ->
+        val filtered = if (ledger.invoices.isEmpty()) {
+            emptyList()
+        } else {
+            BillingEngine.filterAndSortInvoices(ledger.invoices, filters)
+        }
         BilluminatiUiState(
-            invoices = invoices,
+            invoices = ledger.invoices,
             filteredInvoices = filtered,
-            invoiceSummaries = summaries,
-            metrics = metrics,
+            invoiceSummaries = ledger.summaries,
+            metrics = ledger.metrics,
             catalog = catalog,
             defaults = defaults,
             preferences = prefs,
             filters = filters,
-            isLoaded = true
+            isLoaded = ledger.isLoaded
         )
     }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
@@ -375,6 +432,7 @@ class BilluminatiViewModel(application: Application) : AndroidViewModel(applicat
             return
         }
         if (!isSaving.compareAndSet(false, true)) return
+        _isSavingInvoice.value = true
 
         val normalized = BillingEngine.normalizeInvoiceRecord(
             draft.copy(updatedAt = BillingEngine.nowIsoTimestamp())
@@ -399,6 +457,7 @@ class BilluminatiViewModel(application: Application) : AndroidViewModel(applicat
                 _snackbarEvents.tryEmit("Saved ${normalized.invoiceNumber}")
                 onSaved?.invoke(normalized)
             } finally {
+                _isSavingInvoice.value = false
                 isSaving.set(false)
             }
         }
@@ -410,7 +469,7 @@ class BilluminatiViewModel(application: Application) : AndroidViewModel(applicat
 
     fun getInvoiceForPreview(): Invoice? {
         val targetId = _pdfPreviewInvoiceId.value ?: return null
-        return uiState.value.invoices.firstOrNull { it.id == targetId }
+        return ledgerSnapshot.value.invoices.firstOrNull { it.id == targetId }
             ?: _editingInvoice.value?.takeIf { it.id == targetId }
     }
 

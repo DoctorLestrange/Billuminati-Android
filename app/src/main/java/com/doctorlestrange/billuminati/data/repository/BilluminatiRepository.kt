@@ -17,19 +17,48 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 class BilluminatiRepository(
     private val dao: BilluminatiDao,
     private val preferencesStore: PreferencesStore,
     val serializer: BackupSerializer = BackupSerializer()
 ) {
+    /**
+     * Caches parsed [Invoice] domain models keyed by entity id so editing 1 invoice out of 100
+     * never re-parses the other 99 JSON payloads (which may contain embedded Base64 logos).
+     */
+    private data class CachedInvoice(val updatedAt: String, val payloadLength: Int, val payloadHash: Int, val invoice: Invoice)
+    private val invoiceParseCache = ConcurrentHashMap<String, CachedInvoice>()
+
+    private fun parseEntityCached(entity: InvoiceEntity, fallbackIndex: Int): Invoice? {
+        val len = entity.payloadJson.length
+        val hash = entity.payloadJson.hashCode()
+        val existing = invoiceParseCache[entity.id]
+        if (existing != null &&
+            existing.updatedAt == entity.updatedAt &&
+            existing.payloadLength == len &&
+            existing.payloadHash == hash
+        ) {
+            return existing.invoice
+        }
+        val parsed = serializer.invoiceFromJson(entity.payloadJson)?.let {
+            BillingEngine.normalizeInvoiceRecord(it, fallbackIndex)
+        } ?: return null
+        invoiceParseCache[entity.id] = CachedInvoice(entity.updatedAt, len, hash, parsed)
+        return parsed
+    }
 
     val invoicesFlow: Flow<List<Invoice>> = dao.observeInvoices().map { entities ->
-        entities.mapIndexedNotNull { idx, entity ->
-            serializer.invoiceFromJson(entity.payloadJson)?.let {
-                BillingEngine.normalizeInvoiceRecord(it, idx)
-            }
+        val activeIds = HashSet<String>(entities.size)
+        val parsed = entities.mapIndexedNotNull { idx, entity ->
+            activeIds.add(entity.id)
+            parseEntityCached(entity, idx)
         }
+        if (invoiceParseCache.size > activeIds.size) {
+            invoiceParseCache.keys.retainAll(activeIds)
+        }
+        parsed
     }.flowOn(Dispatchers.Default)
 
     val catalogFlow: Flow<List<CatalogItem>> = dao.observeCatalog().map { entities ->
@@ -67,9 +96,7 @@ class BilluminatiRepository(
         val entities = dao.getAllInvoicesOnce()
         return withContext(Dispatchers.Default) {
             entities.mapIndexedNotNull { idx, entity ->
-                serializer.invoiceFromJson(entity.payloadJson)?.let {
-                    BillingEngine.normalizeInvoiceRecord(it, idx)
-                }
+                parseEntityCached(entity, idx)
             }
         }
     }
@@ -77,9 +104,7 @@ class BilluminatiRepository(
     suspend fun getInvoiceById(id: String): Invoice? {
         val entity = dao.getInvoiceById(id) ?: return null
         return withContext(Dispatchers.Default) {
-            serializer.invoiceFromJson(entity.payloadJson)?.let {
-                BillingEngine.normalizeInvoiceRecord(it)
-            }
+            parseEntityCached(entity, 0)
         }
     }
 
@@ -131,6 +156,7 @@ class BilluminatiRepository(
     }
 
     suspend fun deleteInvoice(id: String) {
+        invoiceParseCache.remove(id)
         dao.deleteInvoiceById(id)
     }
 

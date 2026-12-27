@@ -53,6 +53,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -156,12 +157,16 @@ fun BilluminatiApp(viewModel: BilluminatiViewModel) {
     }
 
     BilluminatiTheme(darkTheme = isDark) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .squareRuledBackground(isDark = isDark)
-        ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            // Dedicated hardware-cached background layer so scrolling, ripples, typing, and tab
+            // transitions never re-rasterize the subtle 24dp drafting grid.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer()
+                    .background(MaterialTheme.colorScheme.background)
+                    .squareRuledBackground(isDark = isDark)
+            )
             val isExpandedWidth = maxWidth >= 840.dp
 
             val navigateTopLevel: (String) -> Unit = remember(navController) {
@@ -304,10 +309,10 @@ fun BilluminatiApp(viewModel: BilluminatiViewModel) {
                     NavHost(
                         navController = navController,
                         startDestination = Routes.DASHBOARD,
-                        enterTransition = { fadeIn(animationSpec = tween(140)) },
-                        exitTransition = { fadeOut(animationSpec = tween(110)) },
-                        popEnterTransition = { fadeIn(animationSpec = tween(140)) },
-                        popExitTransition = { fadeOut(animationSpec = tween(110)) },
+                        enterTransition = { fadeIn(animationSpec = tween(90)) },
+                        exitTransition = { fadeOut(animationSpec = tween(70)) },
+                        popEnterTransition = { fadeIn(animationSpec = tween(90)) },
+                        popExitTransition = { fadeOut(animationSpec = tween(70)) },
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding)
@@ -338,9 +343,7 @@ fun BilluminatiApp(viewModel: BilluminatiViewModel) {
                         }
 
                         composable(Routes.CATALOG) {
-                            val catalog by remember(viewModel) {
-                                viewModel.uiState.map { it.catalog }.distinctUntilChanged()
-                            }.collectAsStateWithLifecycle(initialValue = viewModel.uiState.value.catalog)
+                            val catalog by viewModel.catalogFlow.collectAsStateWithLifecycle()
                             CatalogScreen(
                                 catalog = catalog,
                                 onAddCatalogItem = viewModel::addCatalogItem,
@@ -350,11 +353,15 @@ fun BilluminatiApp(viewModel: BilluminatiViewModel) {
                         }
 
                         composable(Routes.SETTINGS) {
-                            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                            val defaults by viewModel.defaultsFlow.collectAsStateWithLifecycle()
+                            val invoiceCount by viewModel.invoiceCountFlow.collectAsStateWithLifecycle()
+                            val catalogCount by remember(viewModel) {
+                                viewModel.catalogFlow.map { it.size }.distinctUntilChanged()
+                            }.collectAsStateWithLifecycle(initialValue = viewModel.catalogFlow.value.size)
                             SettingsScreen(
-                                defaults = uiState.defaults,
-                                invoiceCount = uiState.invoices.size,
-                                catalogCount = uiState.catalog.size,
+                                defaults = defaults,
+                                invoiceCount = invoiceCount,
+                                catalogCount = catalogCount,
                                 selectedTab = settingsTab,
                                 onSelectTab = { settingsTab = it },
                                 onSaveDefaults = viewModel::saveBusinessDefaults,
@@ -368,9 +375,8 @@ fun BilluminatiApp(viewModel: BilluminatiViewModel) {
                             val draft by viewModel.editingInvoice.collectAsStateWithLifecycle()
                             val isCreatingNew by viewModel.isCreatingNew.collectAsStateWithLifecycle()
                             val hasUnsavedChanges by viewModel.hasUnsavedChanges.collectAsStateWithLifecycle()
-                            val catalog by remember(viewModel) {
-                                viewModel.uiState.map { it.catalog }.distinctUntilChanged()
-                            }.collectAsStateWithLifecycle(initialValue = viewModel.uiState.value.catalog)
+                            val isSaving by viewModel.isSavingInvoice.collectAsStateWithLifecycle()
+                            val catalog by viewModel.catalogFlow.collectAsStateWithLifecycle()
 
                             val activeDraft = draft
                             if (activeDraft != null) {
@@ -378,6 +384,7 @@ fun BilluminatiApp(viewModel: BilluminatiViewModel) {
                                     invoice = activeDraft,
                                     isCreatingNew = isCreatingNew,
                                     hasUnsavedChanges = hasUnsavedChanges,
+                                    isSaving = isSaving,
                                     catalog = catalog,
                                     isDark = isDark,
                                     isExpandedWidth = isExpandedWidth,

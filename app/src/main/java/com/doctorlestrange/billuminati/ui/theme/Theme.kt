@@ -1,5 +1,10 @@
 package com.doctorlestrange.billuminati.ui.theme
 
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Shader
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -8,9 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 private val BilluminatiLightColorScheme = lightColorScheme(
     primary = Graphite900,
@@ -90,9 +96,8 @@ fun BilluminatiTheme(
 }
 
 /**
- * Draws Billuminati's subtle 24dp square-ruled ledger grid behind workspace backgrounds.
- * Uses [drawWithCache] to pre-build a single [Path] per viewport size so scroll and typing frames
- * never iterate through dozens of drawLine calls.
+ * Draws Billuminati's subtle 24dp square-ruled ledger grid using a single repeated 1-cell
+ * [BitmapShader] quad instead of stroking ~50 full-screen vector path segments per frame.
  */
 fun Modifier.squareRuledBackground(isDark: Boolean): Modifier = this.drawWithCache {
     val gridColor = if (isDark) {
@@ -100,23 +105,19 @@ fun Modifier.squareRuledBackground(isDark: Boolean): Modifier = this.drawWithCac
     } else {
         Graphite900.copy(alpha = 0.038f)
     }
-    val step = 24.dp.toPx()
-    val stroke = Stroke(width = 1f)
-    val gridPath = Path().apply {
-        var x = 0f
-        while (x < size.width) {
-            moveTo(x, 0f)
-            lineTo(x, size.height)
-            x += step
-        }
-        var y = 0f
-        while (y < size.height) {
-            moveTo(0f, y)
-            lineTo(size.width, y)
-            y += step
-        }
+    val cellPx = 24.dp.toPx().roundToInt().coerceAtLeast(8)
+    val tile = Bitmap.createBitmap(cellPx, cellPx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(tile)
+    val paint = Paint().apply {
+        color = gridColor.toArgb()
+        strokeWidth = 1f
+        style = Paint.Style.STROKE
+        isAntiAlias = false
     }
+    canvas.drawLine(0f, 0f, cellPx.toFloat(), 0f, paint)
+    canvas.drawLine(0f, 0f, 0f, cellPx.toFloat(), paint)
+    val shaderBrush = ShaderBrush(BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT))
     onDrawBehind {
-        drawPath(path = gridPath, color = gridColor, style = stroke)
+        drawRect(brush = shaderBrush)
     }
 }
