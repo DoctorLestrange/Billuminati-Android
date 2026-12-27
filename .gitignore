@@ -5,7 +5,6 @@ build/
 /build
 /app/build
 .build-outputs/
-.aistudio/
 
 # IDE & Editor files
 *.iml
@@ -23,7 +22,7 @@ local.properties
 .env
 .env.local
 
-# Android build artifacts & signing keys
+# Android build artifacts & signing keys (NEVER commit signing keys!)
 *.apk
 *.aab
 *.ap_
@@ -32,6 +31,8 @@ local.properties
 *.jks
 *.keystore
 *.p12
+*.base64
+*SIGNING_CREDENTIALS*
 debug.keystore
 google-services.json
 
@@ -43,12 +44,8 @@ google-services.json
 *.log
 .DS_Store
 Thumbs.db
+dist/
 
 # Always track Gradle version catalog and wrapper properties
 !gradle/libs.versions.toml
 !gradle/wrapper/gradle-wrapper.properties
-
-# Local reference archive, staging outputs & uploaded workspace screenshots
-billuminati.zip
-dist/
-public/assets/aistudio/

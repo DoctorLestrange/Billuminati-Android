@@ -8,7 +8,7 @@
 -keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations
 
 # Keep Billuminati domain models & enums serialized with Moshi (JSON backups & Room converters)
--keep class com.example.domain.model.** { *; }
+-keep class com.doctorlestrange.billuminati.domain.model.** { *; }
 -keepclassmembers class * extends java.lang.Enum {
     public static **[] values();
     public static ** valueOf(java.lang.String);
@@ -19,8 +19,13 @@
     public <init>(com.squareup.moshi.Moshi);
     public <init>(com.squareup.moshi.Moshi, java.lang.reflect.Type[]);
 }
--keep class com.example.domain.model.*JsonAdapter { *; }
+-keep class com.doctorlestrange.billuminati.domain.model.*JsonAdapter { *; }
 
-# Keep Room database & entity classes
--keep class * extends androidx.room.RoomDatabase
--keep class com.example.data.local.** { *; }
+# Keep Room database, DAOs, & entity classes
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep class com.doctorlestrange.billuminati.data.local.** { *; }
+
+# Keep Moshi reflection/Kotlin helpers referenced by JsonAdapter lookup
+-keep class kotlin.Metadata { *; }
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
