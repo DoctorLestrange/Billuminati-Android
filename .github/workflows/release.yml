@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag name (e.g. v0.2.2)"
+        description: "Release tag name (e.g. v0.3.0)"
         required: true
-        default: "v0.2.2"
+        default: "v0.3.0"
 
 permissions:
   contents: write
@@ -90,7 +90,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           VERSION_NAME=$(grep -oE 'versionName[[:space:]]*=[[:space:]]*"[^"]+"' app/build.gradle.kts | head -n 1 | cut -d'"' -f2)
-          VERSION_NAME="${VERSION_NAME:-0.2.2}"
+          VERSION_NAME="${VERSION_NAME:-0.3.0}"
 
           if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && [ -n "${INPUT_TAG}" ]; then
             RELEASE_TAG="${INPUT_TAG}"
