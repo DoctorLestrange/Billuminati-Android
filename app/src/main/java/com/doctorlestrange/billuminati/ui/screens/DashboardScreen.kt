@@ -85,6 +85,7 @@ import com.doctorlestrange.billuminati.domain.model.InvoiceSortOption
 import com.doctorlestrange.billuminati.domain.model.InvoiceStatus
 import com.doctorlestrange.billuminati.domain.model.InvoiceSummaryCalculation
 import com.doctorlestrange.billuminati.domain.model.TaxMode
+import com.doctorlestrange.billuminati.ui.components.BilluminatiLoadingScreen
 import com.doctorlestrange.billuminati.ui.components.StatusBadgeSelector
 import com.doctorlestrange.billuminati.ui.theme.JetBrainsMonoFontFamily
 import com.doctorlestrange.billuminati.ui.theme.MonoAmountLarge
@@ -119,6 +120,11 @@ fun DashboardScreen(
 
     val hasAdvancedFilter = uiState.filters.datePreset != DateFilterPreset.ALL ||
         uiState.filters.sortBy != InvoiceSortOption.DATE_DESC
+
+    if (!uiState.isLoaded) {
+        BilluminatiLoadingScreen(message = "Loading your ledger...")
+        return
+    }
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -822,11 +828,13 @@ private fun InvoiceLedgerCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    val metaLine = buildString {
-                        append(taxMode.displayLabel)
-                        append(" · ${invoice.items.size} item${if (invoice.items.size == 1) "" else "s"}")
-                        if (summary.totalTax > 0.0) {
-                            append(" · GST ${BillingEngine.formatCurrency(summary.totalTax)}")
+                    val metaLine = remember(invoice.taxMode, invoice.items.size, summary.totalTax) {
+                        buildString {
+                            append(taxMode.displayLabel)
+                            append(" · ${invoice.items.size} item${if (invoice.items.size == 1) "" else "s"}")
+                            if (summary.totalTax > 0.0) {
+                                append(" · GST ${BillingEngine.formatCurrency(summary.totalTax)}")
+                            }
                         }
                     }
                     Text(

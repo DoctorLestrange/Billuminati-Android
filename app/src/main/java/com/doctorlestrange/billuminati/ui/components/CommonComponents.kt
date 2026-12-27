@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -31,6 +32,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
@@ -429,32 +431,41 @@ fun StatusBadgeSelector(
     }
 }
 
-private val logoBitmapCache = LruCache<String, ImageBitmap>(4)
+private val logoBitmapCache = LruCache<String, ImageBitmap>(8)
 
 @Composable
 fun SellerLogoThumbnail(
     logoDataUrl: String,
     size: Dp = 56.dp,
+    isLoading: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val cached = remember(logoDataUrl) {
-        if (logoDataUrl.isBlank()) null else logoBitmapCache.get(logoDataUrl)
+    val cacheKey = remember(logoDataUrl.length, logoDataUrl.hashCode()) {
+        LogoProcessor.cacheKeyForDataUrl(logoDataUrl)
     }
-    val imageBitmap by produceState(initialValue = cached, key1 = logoDataUrl) {
-        if (logoDataUrl.isBlank()) {
+    val cached = remember(cacheKey) {
+        if (cacheKey.isEmpty()) null else logoBitmapCache.get(cacheKey)
+    }
+    var isDecoding by remember(cacheKey) { mutableStateOf(cacheKey.isNotEmpty() && cached == null) }
+    val imageBitmap by produceState(initialValue = cached, key1 = cacheKey) {
+        if (cacheKey.isEmpty()) {
+            isDecoding = false
             value = null
             return@produceState
         }
-        val existing = logoBitmapCache.get(logoDataUrl)
+        val existing = logoBitmapCache.get(cacheKey)
         if (existing != null) {
+            isDecoding = false
             value = existing
         } else {
+            isDecoding = true
             val decoded = withContext(Dispatchers.Default) {
                 LogoProcessor.decodeDataUrlToBitmap(logoDataUrl)?.asImageBitmap()
             }
             if (decoded != null) {
-                logoBitmapCache.put(logoDataUrl, decoded)
+                logoBitmapCache.put(cacheKey, decoded)
             }
+            isDecoding = false
             value = decoded
         }
     }
@@ -467,21 +478,73 @@ fun SellerLogoThumbnail(
         contentAlignment = Alignment.Center
     ) {
         val bmp = imageBitmap
-        if (bmp != null) {
-            Image(
-                bitmap = bmp,
-                contentDescription = "Seller business logo",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .size(size)
-                    .padding(4.dp)
+        when {
+            isLoading || isDecoding -> {
+                CircularProgressIndicator(
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(size * 0.4f)
+                )
+            }
+            bmp != null -> {
+                Image(
+                    bitmap = bmp,
+                    contentDescription = "Seller business logo",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .size(size)
+                        .padding(4.dp)
+                )
+            }
+            else -> {
+                Icon(
+                    imageVector = Icons.Outlined.Business,
+                    contentDescription = "No seller logo uploaded",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(size * 0.45f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun BilluminatiLoadingScreen(
+    message: String = "Loading your ledger...",
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.padding(24.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.size(64.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.Description,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+            }
+            CircularProgressIndicator(
+                strokeWidth = 2.5.dp,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(28.dp)
             )
-        } else {
-            Icon(
-                imageVector = Icons.Outlined.Business,
-                contentDescription = "No seller logo uploaded",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(size * 0.45f)
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

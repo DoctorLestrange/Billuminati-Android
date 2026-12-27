@@ -1,9 +1,6 @@
 package com.doctorlestrange.billuminati.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -38,6 +35,7 @@ import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -60,13 +58,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,13 +73,12 @@ import com.doctorlestrange.billuminati.domain.model.Invoice
 import com.doctorlestrange.billuminati.domain.model.InvoiceLineItem
 import com.doctorlestrange.billuminati.domain.model.InvoiceStatus
 import com.doctorlestrange.billuminati.domain.model.TaxMode
-import com.doctorlestrange.billuminati.service.LogoProcessor
 import com.doctorlestrange.billuminati.ui.components.LineItemCard
 import com.doctorlestrange.billuminati.ui.components.LineItemEditorBottomSheet
 import com.doctorlestrange.billuminati.ui.components.StatusBadgeSelector
+import com.doctorlestrange.billuminati.ui.components.rememberLogoPicker
 import com.doctorlestrange.billuminati.ui.theme.MonoAmountLarge
 import com.doctorlestrange.billuminati.ui.theme.MonoLabel
-import kotlinx.coroutines.launch
 
 private data class InvoiceValidationResult(
     val errors: List<String>,
@@ -121,6 +116,7 @@ fun InvoiceEditorScreen(
     invoice: Invoice,
     isCreatingNew: Boolean,
     hasUnsavedChanges: Boolean,
+    isSaving: Boolean = false,
     catalog: List<CatalogItem>,
     isDark: Boolean,
     isExpandedWidth: Boolean,
@@ -191,24 +187,15 @@ fun InvoiceEditorScreen(
 
     BackHandler { handleBackAttempt() }
 
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val summary = remember(invoice) { BillingEngine.calculateInvoiceSummary(invoice) }
     val status = InvoiceStatus.fromLabel(invoice.status)
     val taxMode = TaxMode.fromCode(invoice.taxMode)
     val isPaid = status == InvoiceStatus.PAID
 
-    val logoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                LogoProcessor.processLogoUri(context, uri)
-                    .onSuccess { dataUrl -> onUpdateSellerLogo(dataUrl) }
-                    .onFailure { err -> onShowMessage(err.message ?: "Logo upload failed") }
-            }
-        }
-    }
+    val logoPicker = rememberLogoPicker(
+        onLogoProcessed = { dataUrl -> onUpdateSellerLogo(dataUrl) },
+        onError = { msg -> onShowMessage(msg) }
+    )
 
     val activeEditingPair = remember(invoice.items, editingItemId) {
         val targetId = editingItemId ?: return@remember null
@@ -359,17 +346,28 @@ fun InvoiceEditorScreen(
 
                         Button(
                             onClick = handleSaveClick,
+                            enabled = !isSaving,
                             shape = RoundedCornerShape(10.dp),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                             modifier = Modifier.testTag("editor_save_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Save,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Save", style = MaterialTheme.typography.labelMedium)
+                            if (isSaving) {
+                                CircularProgressIndicator(
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Saving", style = MaterialTheme.typography.labelMedium)
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.Save,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Save", style = MaterialTheme.typography.labelMedium)
+                            }
                         }
                     }
                 }
@@ -415,13 +413,10 @@ fun InvoiceEditorScreen(
                                     invoice = invoice,
                                     showValidationErrors = showValidationErrors,
                                     showSellerBankOverride = showSellerBankOverride,
+                                    isLogoLoading = logoPicker.isProcessing,
                                     onToggleSellerBankOverride = { showSellerBankOverride = !showSellerBankOverride },
                                     onUpdateInvoice = onUpdateInvoice,
-                                    onPickLogo = {
-                                        logoPicker.launch(
-                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                        )
-                                    },
+                                    onPickLogo = { logoPicker.launch() },
                                     onRemoveLogo = { onUpdateSellerLogo("") }
                                 )
                             }
@@ -620,13 +615,10 @@ fun InvoiceEditorScreen(
                                 invoice = invoice,
                                 showValidationErrors = showValidationErrors,
                                 showSellerBankOverride = showSellerBankOverride,
+                                isLogoLoading = logoPicker.isProcessing,
                                 onToggleSellerBankOverride = { showSellerBankOverride = !showSellerBankOverride },
                                 onUpdateInvoice = onUpdateInvoice,
-                                onPickLogo = {
-                                    logoPicker.launch(
-                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                    )
-                                },
+                                onPickLogo = { logoPicker.launch() },
                                 onRemoveLogo = { onUpdateSellerLogo("") }
                             )
                         }
@@ -732,14 +724,25 @@ fun InvoiceEditorScreen(
                         )
                         Button(
                             onClick = handleSaveClick,
+                            enabled = !isSaving,
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("editor_save_button")
                         ) {
-                            Icon(Icons.Outlined.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Save Invoice")
+                            if (isSaving) {
+                                CircularProgressIndicator(
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Saving...")
+                            } else {
+                                Icon(Icons.Outlined.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Save Invoice")
+                            }
                         }
                         OutlinedButton(
                             onClick = handleSaveAndPreviewClick,

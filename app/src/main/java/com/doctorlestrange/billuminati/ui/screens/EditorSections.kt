@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Upload
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -212,6 +213,7 @@ fun BuyerAndSellerSection(
     invoice: Invoice,
     showValidationErrors: Boolean,
     showSellerBankOverride: Boolean,
+    isLogoLoading: Boolean = false,
     onToggleSellerBankOverride: () -> Unit,
     onUpdateInvoice: ((Invoice) -> Invoice) -> Unit,
     onPickLogo: () -> Unit,
@@ -419,16 +421,26 @@ fun BuyerAndSellerSection(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        SellerLogoThumbnail(logoDataUrl = invoice.seller.logoDataUrl, size = 56.dp)
+                        SellerLogoThumbnail(
+                            logoDataUrl = invoice.seller.logoDataUrl,
+                            size = 56.dp,
+                            isLoading = isLogoLoading
+                        )
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Seller Logo (Square 512px)", style = MaterialTheme.typography.labelLarge)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = onPickLogo) {
-                                    Icon(Icons.Outlined.Upload, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Upload")
+                                OutlinedButton(onClick = onPickLogo, enabled = !isLogoLoading) {
+                                    if (isLogoLoading) {
+                                        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Loading...")
+                                    } else {
+                                        Icon(Icons.Outlined.Upload, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Upload")
+                                    }
                                 }
-                                if (invoice.seller.logoDataUrl.isNotBlank()) {
+                                if (invoice.seller.logoDataUrl.isNotBlank() && !isLogoLoading) {
                                     TextButton(onClick = onRemoveLogo) {
                                         Text("Remove")
                                     }

@@ -1,7 +1,6 @@
 package com.doctorlestrange.billuminati.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -31,9 +30,11 @@ import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -60,10 +61,10 @@ import com.doctorlestrange.billuminati.domain.engine.BillingEngine
 import com.doctorlestrange.billuminati.domain.model.BankDetails
 import com.doctorlestrange.billuminati.domain.model.BusinessDefaults
 import com.doctorlestrange.billuminati.domain.model.PartyDetails
-import com.doctorlestrange.billuminati.service.LogoProcessor
 import com.doctorlestrange.billuminati.service.PdfExportHelper
 import com.doctorlestrange.billuminati.ui.components.BilluminatiSectionCard
 import com.doctorlestrange.billuminati.ui.components.SellerLogoThumbnail
+import com.doctorlestrange.billuminati.ui.components.rememberLogoPicker
 import com.doctorlestrange.billuminati.ui.theme.JetBrainsMonoFontFamily
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -106,50 +107,55 @@ fun SettingsScreen(
         lastSyncedDefaults = defaults
     }
 
-    val hasUnsavedDefaults = seller != defaults.defaultSeller ||
-        bank != defaults.defaultBank ||
-        defaultTerms != defaults.defaultTermsAndConditions
+    val hasUnsavedDefaults = remember(seller, bank, defaultTerms, defaults) {
+        seller != defaults.defaultSeller ||
+            bank != defaults.defaultBank ||
+            defaultTerms != defaults.defaultTermsAndConditions
+    }
 
     val sellerGstinWarning = seller.taxId.isNotBlank() && seller.taxId.trim().length != 15
     val ifscWarning = bank.routingOrIfsc.isNotBlank() && bank.routingOrIfsc.trim().length != 11
 
     var rawJsonInput by remember { mutableStateOf("") }
     var showRawJsonPaste by remember { mutableStateOf(false) }
+    var showBankDetails by remember { mutableStateOf(false) }
     var replaceMode by remember { mutableStateOf(false) }
+    var isExportingBackup by remember { mutableStateOf(false) }
+    var isImportingBackup by remember { mutableStateOf(false) }
     var importFeedback by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var pendingReplacePayload by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
 
     val executeImport: (String, Boolean, Boolean) -> Unit = { jsonContent, replace, clearPaste ->
+        isImportingBackup = true
         onImportBackupJson(jsonContent, replace) { ok, msg ->
+            isImportingBackup = false
             importFeedback = ok to msg
             if (ok && clearPaste) rawJsonInput = ""
         }
     }
 
-    val logoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                LogoProcessor.processLogoUri(context, uri)
-                    .onSuccess { dataUrl ->
-                        seller = seller.copy(logoDataUrl = dataUrl)
-                        onSaveDefaults(seller, bank, defaultTerms)
-                    }
-                    .onFailure { onShowMessage(it.message ?: "Logo upload failed") }
-            }
-        }
-    }
+    val logoPicker = rememberLogoPicker(
+        onLogoProcessed = { dataUrl ->
+            seller = seller.copy(logoDataUrl = dataUrl)
+            onSaveDefaults(seller, bank, defaultTerms)
+        },
+        onError = { msg -> onShowMessage(msg) }
+    )
 
     val exportJsonLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val json = onBuildBackupJson()
-                PdfExportHelper.writeTextToUri(context, json, uri)
-                    .onSuccess { onShowMessage("Exported Billuminati JSON backup") }
-                    .onFailure { onShowMessage(it.message ?: "Export failed") }
+                isExportingBackup = true
+                try {
+                    val json = onBuildBackupJson()
+                    PdfExportHelper.writeTextToUri(context, json, uri)
+                        .onSuccess { onShowMessage("Exported Billuminati JSON backup") }
+                        .onFailure { onShowMessage(it.message ?: "Export failed") }
+                } finally {
+                    isExportingBackup = false
+                }
             }
         }
     }
@@ -159,15 +165,18 @@ fun SettingsScreen(
     ) { uri ->
         if (uri != null) {
             scope.launch {
+                isImportingBackup = true
                 PdfExportHelper.readTextFromUri(context, uri)
                     .onSuccess { content ->
                         if (replaceMode && invoiceCount > 0) {
+                            isImportingBackup = false
                             pendingReplacePayload = content to false
                         } else {
                             executeImport(content, replaceMode, false)
                         }
                     }
                     .onFailure { err ->
+                        isImportingBackup = false
                         importFeedback = false to (err.message ?: "Could not read file")
                     }
             }
@@ -207,7 +216,7 @@ fun SettingsScreen(
             }
 
             if (selectedTab == 0) {
-                item(key = "seller_logo_card") {
+                item(key = "seller_logo_card", contentType = "settings_card") {
                     BilluminatiSectionCard(
                         title = "Business Logo",
                         subtitle = "Padded to 512×512 PNG for crisp PDF rendering."
@@ -216,26 +225,36 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            SellerLogoThumbnail(logoDataUrl = seller.logoDataUrl, size = 64.dp)
+                            SellerLogoThumbnail(
+                                logoDataUrl = seller.logoDataUrl,
+                                size = 64.dp,
+                                isLoading = logoPicker.isProcessing
+                            )
                             Column(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     OutlinedButton(
-                                        onClick = {
-                                            logoPicker.launch(
-                                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                            )
-                                        },
+                                        onClick = { logoPicker.launch() },
+                                        enabled = !logoPicker.isProcessing,
                                         shape = RoundedCornerShape(10.dp),
                                         modifier = Modifier.testTag("settings_upload_logo_button")
                                     ) {
-                                        Icon(Icons.Outlined.Upload, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Pick Logo")
+                                        if (logoPicker.isProcessing) {
+                                            CircularProgressIndicator(
+                                                strokeWidth = 2.dp,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text("Loading...")
+                                        } else {
+                                            Icon(Icons.Outlined.Upload, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text("Pick Logo")
+                                        }
                                     }
-                                    if (seller.logoDataUrl.isNotBlank()) {
+                                    if (seller.logoDataUrl.isNotBlank() && !logoPicker.isProcessing) {
                                         TextButton(
                                             onClick = {
                                                 seller = seller.copy(logoDataUrl = "")
@@ -247,7 +266,7 @@ fun SettingsScreen(
                                     }
                                 }
                                 Text(
-                                    text = "Private Android Photo Picker (no storage permission).",
+                                    text = "Pick from Photos & Gallery or Browse Files (PNG / JPG / WebP).",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -327,9 +346,30 @@ fun SettingsScreen(
                     }
                 }
 
-                item(key = "bank_defaults_card") {
-                    BilluminatiSectionCard(title = "Default Bank & UPI Details") {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item(key = "bank_defaults_card", contentType = "settings_card") {
+                    val bankSummary = remember(bank) {
+                        listOf(bank.bankName, bank.routingOrIfsc, bank.swiftOrIban)
+                            .filter { it.isNotBlank() }
+                            .joinToString(" · ")
+                            .ifBlank { "Tap to configure bank account, IFSC, or UPI ID" }
+                    }
+                    BilluminatiSectionCard(
+                        title = "Default Bank & UPI Details",
+                        subtitle = if (showBankDetails) null else bankSummary,
+                        headerAction = {
+                            TextButton(onClick = { showBankDetails = !showBankDetails }) {
+                                Text(if (showBankDetails) "Hide" else "Edit")
+                                Spacer(modifier = Modifier.width(2.dp))
+                                Icon(
+                                    imageVector = if (showBankDetails) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                    contentDescription = "Toggle bank details",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    ) {
+                        AnimatedVisibility(visible = showBankDetails) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedTextField(
                                 value = bank.bankName,
                                 onValueChange = { bank = bank.copy(bankName = it) },
@@ -386,6 +426,7 @@ fun SettingsScreen(
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
+                        }
                     }
                 }
 
@@ -423,67 +464,82 @@ fun SettingsScreen(
                     }
                 }
             } else {
-                item(key = "export_backup_card") {
+                item(key = "export_backup_card", contentType = "settings_card") {
                     BilluminatiSectionCard(
                         title = "Export JSON Backup",
                         subtitle = "100% compatible with Billuminati Web. Storing $invoiceCount invoice(s) and $catalogCount catalog preset(s) locally."
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Button(
-                                onClick = {
-                                    val stamp = BillingEngine.todayIsoDate()
-                                    exportJsonLauncher.launch("billuminati-backup-$stamp.json")
-                                },
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("backup_export_file_button")
-                            ) {
-                                Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Save JSON", maxLines = 1)
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (isExportingBackup) {
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                             }
-                            OutlinedButton(
-                                onClick = {
-                                    scope.launch {
-                                        val json = onBuildBackupJson()
-                                        val file = withContext(Dispatchers.IO) {
-                                            File(
-                                                PdfExportHelper.getExportCacheDir(context),
-                                                "billuminati-backup-${BillingEngine.todayIsoDate()}.json"
-                                            ).apply { writeText(json) }
-                                        }
-                                        PdfExportHelper.cleanupStaleExports(context, keepFile = file)
-                                        PdfExportHelper.shareFile(
-                                            context = context,
-                                            file = file,
-                                            mimeType = "application/json",
-                                            chooserTitle = "Share Billuminati Backup"
-                                        ).onFailure { onShowMessage(it.message ?: "Unable to share backup") }
-                                    }
-                                },
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("backup_share_json_button")
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Share", maxLines = 1)
+                                Button(
+                                    onClick = {
+                                        val stamp = BillingEngine.todayIsoDate()
+                                        exportJsonLauncher.launch("billuminati-backup-$stamp.json")
+                                    },
+                                    enabled = !isExportingBackup,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("backup_export_file_button")
+                                ) {
+                                    Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(if (isExportingBackup) "Exporting..." else "Save JSON", maxLines = 1)
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        scope.launch {
+                                            isExportingBackup = true
+                                            try {
+                                                val json = onBuildBackupJson()
+                                                val file = withContext(Dispatchers.IO) {
+                                                    File(
+                                                        PdfExportHelper.getExportCacheDir(context),
+                                                        "billuminati-backup-${BillingEngine.todayIsoDate()}.json"
+                                                    ).apply { writeText(json) }
+                                                }
+                                                PdfExportHelper.cleanupStaleExports(context, keepFile = file)
+                                                PdfExportHelper.shareFile(
+                                                    context = context,
+                                                    file = file,
+                                                    mimeType = "application/json",
+                                                    chooserTitle = "Share Billuminati Backup"
+                                                ).onFailure { onShowMessage(it.message ?: "Unable to share backup") }
+                                            } finally {
+                                                isExportingBackup = false
+                                            }
+                                        }
+                                    },
+                                    enabled = !isExportingBackup,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("backup_share_json_button")
+                                ) {
+                                    Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Share", maxLines = 1)
+                                }
                             }
                         }
                     }
                 }
 
-                item(key = "import_backup_card") {
+                item(key = "import_backup_card", contentType = "settings_card") {
                     BilluminatiSectionCard(
                         title = "Import & Restore",
                         subtitle = "Supports full Billuminati backups, raw invoice arrays, or single invoices."
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (isImportingBackup) {
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilterChip(
                                     selected = !replaceMode,
@@ -618,7 +674,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "By DoctorLestrange · Offline GST · Zero permissions",
+                                text = "By DoctorLestrange · 100% offline GST invoicing",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

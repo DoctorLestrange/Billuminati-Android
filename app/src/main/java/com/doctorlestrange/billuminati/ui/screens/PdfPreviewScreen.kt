@@ -3,7 +3,6 @@ package com.doctorlestrange.billuminati.ui.screens
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -43,6 +42,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -76,8 +76,8 @@ import com.doctorlestrange.billuminati.domain.model.PdfOrientation
 import com.doctorlestrange.billuminati.domain.model.PdfPageOptions
 import com.doctorlestrange.billuminati.domain.model.PdfPaperSize
 import com.doctorlestrange.billuminati.service.InvoicePdfGenerator
-import com.doctorlestrange.billuminati.service.LogoProcessor
 import com.doctorlestrange.billuminati.service.PdfExportHelper
+import com.doctorlestrange.billuminati.ui.components.rememberLogoPicker
 import com.doctorlestrange.billuminati.ui.theme.MonoLabel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -127,17 +127,10 @@ fun PdfPreviewScreen(
         }
     }
 
-    val logoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                LogoProcessor.processLogoUri(context, uri)
-                    .onSuccess { onUpdateSellerLogo(it) }
-                    .onFailure { onShowMessage(it.message ?: "Logo upload failed") }
-            }
-        }
-    }
+    val logoPicker = rememberLogoPicker(
+        onLogoProcessed = { onUpdateSellerLogo(it) },
+        onError = { onShowMessage(it) }
+    )
 
     // Regenerate native IBM Plex Serif PDF & PdfRenderer bitmaps whenever invoice content or pdfOptions change
     val renderKey = remember(invoice) { invoice.copy(updatedAt = "") }
@@ -428,6 +421,15 @@ fun PdfPreviewScreen(
                             }
                         }
 
+                        // Subtle progress bar when regenerating an already-visible PDF preview
+                        if (isRendering) {
+                            LinearProgressIndicator(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .align(Alignment.TopCenter)
+                            )
+                        }
+
                         // Compact Zoom Controls Pill
                         Surface(
                             shape = RoundedCornerShape(24.dp),
@@ -491,10 +493,9 @@ fun PdfPreviewScreen(
     if (showSettingsSheet) {
         PdfSettingsBottomSheet(
             invoice = invoice,
+            isLogoLoading = logoPicker.isProcessing,
             onUpdateOptions = onUpdatePdfOptions,
-            onUploadLogo = {
-                logoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            },
+            onUploadLogo = { logoPicker.launch() },
             onRemoveLogo = { onUpdateSellerLogo("") },
             onDismiss = { showSettingsSheet = false }
         )
