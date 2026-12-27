@@ -165,30 +165,6 @@ gradle :app:testDebugUnitTest
 gradle :app:lintDebug
 ```
 
-### Signed Release Builds & CI
-
-Release builds enable R8 shrinking and read signing credentials strictly from environment variables:
-
-```bash
-export KEYSTORE_PATH="/absolute/path/to/billuminati-release.jks"
-export KEY_ALIAS="upload"
-export STORE_PASSWORD="your-store-password"
-export KEY_PASSWORD="your-key-password"
-
-gradle :app:assembleRelease :app:bundleRelease
-```
-
-For automated GitHub Releases, configure these secrets under **Settings → Secrets and variables → Actions**:
-
-| Secret | Purpose |
-|---|---|
-| `RELEASE_KEYSTORE_BASE64` | Single-line Base64 contents of your `.jks` keystore |
-| `STORE_PASSWORD` | Keystore password |
-| `KEY_PASSWORD` | Key password |
-| `KEY_ALIAS` | Key alias (defaults to `upload`) |
-
-CI decodes the keystore strictly into `$RUNNER_TEMP`, verifies it with `keytool -storepass:env` and `apksigner`, publishes **`Billuminati-v<version>.apk`**, **`Billuminati-v<version>.aab`**, and **`SHA256SUMS.txt`**, and cleans up the temporary keystore afterward.
-
 ---
 
 ## 🔒 Privacy & Permissions
