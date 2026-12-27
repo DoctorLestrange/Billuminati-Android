@@ -15,15 +15,33 @@ import com.doctorlestrange.billuminati.domain.engine.BillingEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.FileInputStream
+import java.io.InputStream
 
 object LogoProcessor {
 
+    private const val MAX_SOURCE_BYTES = 25 * 1024 * 1024 // 25 MB input image safety limit
+    private const val MAX_LOGO_BASE64_CHARS = 10_000_000 // ~7.5 MB binary limit
+
     /**
-     * Reads a picked image URI without requiring storage permissions (Photo Picker / SAF),
-     * respects EXIF orientation for camera photos, downsamples safely to avoid OOM,
-     * expands non-square images onto a transparent square canvas centered without altering aspect ratio,
-     * downscales to 512x512 PNG, and returns a web-compatible PNG data URL.
+     * Generates a compact, O(1)-comparable cache key for a base64 logo data URL so Compose
+     * `remember` and `LruCache` never compare hundreds of kilobytes of Base64 on the UI thread.
+     */
+    fun cacheKeyForDataUrl(dataUrl: String): String {
+        if (dataUrl.isEmpty()) return ""
+        val tail = if (dataUrl.length > 24) dataUrl.substring(dataUrl.length - 24) else dataUrl
+        return "${dataUrl.length}:${dataUrl.hashCode()}:$tail"
+    }
+
+    /**
+     * Reads a picked image URI in a SINGLE pass (with `openFileDescriptor` fallback for tricky
+     * OEM/Documents providers), respects EXIF orientation, downsamples safely to avoid OOM,
+     * normalizes onto a transparent square canvas, and returns a web-compatible PNG data URL.
+     *
+     * Reading once into a bounded byte array avoids `SecurityException` and triple-fetch latency
+     * on one-shot Photo Picker, Gallery, and cloud-backed content URIs.
      */
     suspend fun processLogoUri(
         context: Context,
@@ -31,25 +49,30 @@ object LogoProcessor {
         targetSide: Int = 512
     ): Result<String> = withContext(Dispatchers.IO) {
         try {
+            val imageBytes = readUriBytesOnce(context, uri)
+            if (imageBytes.isEmpty()) {
+                throw IllegalArgumentException("Selected image file is empty.")
+            }
+
             val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, boundsOpts)
-            } ?: throw IllegalStateException("Could not open selected image.")
+            BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, boundsOpts)
 
             val rawW = boundsOpts.outWidth
             val rawH = boundsOpts.outHeight
             if (rawW <= 0 || rawH <= 0) {
-                throw IllegalArgumentException("Selected file is not a supported image.")
+                throw IllegalArgumentException(
+                    "Selected file is not a supported image format. Please choose a PNG, JPG, or WebP image."
+                )
             }
 
-            // Read EXIF orientation safely (available on API 24+)
+            // Read EXIF orientation safely from the in-memory copy (API 24+)
             val orientation = try {
-                context.contentResolver.openInputStream(uri)?.use { stream ->
+                ByteArrayInputStream(imageBytes).use { stream ->
                     ExifInterface(stream).getAttributeInt(
                         ExifInterface.TAG_ORIENTATION,
                         ExifInterface.ORIENTATION_NORMAL
                     )
-                } ?: ExifInterface.ORIENTATION_NORMAL
+                }
             } catch (_: Exception) {
                 ExifInterface.ORIENTATION_NORMAL
             }
@@ -59,10 +82,12 @@ object LogoProcessor {
             while (rawW / sampleSize > targetSide * 4 || rawH / sampleSize > targetSide * 4) {
                 sampleSize *= 2
             }
-            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-            val decoded = context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, decodeOpts)
-            } ?: throw IllegalArgumentException("Could not decode image.")
+            val decodeOpts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            val decoded = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, decodeOpts)
+                ?: throw IllegalArgumentException("Could not decode the selected image.")
 
             val oriented = applyExifOrientation(decoded, orientation)
             try {
@@ -80,6 +105,57 @@ object LogoProcessor {
         } catch (t: Throwable) {
             Result.failure(t)
         }
+    }
+
+    private fun readUriBytesOnce(context: Context, uri: Uri): ByteArray {
+        var lastError: Throwable? = null
+        // Attempt 1: standard ContentResolver.openInputStream
+        try {
+            val stream = context.contentResolver.openInputStream(uri)
+            if (stream != null) {
+                return stream.use { readBoundedBytes(it) }
+            }
+        } catch (se: SecurityException) {
+            throw se
+        } catch (t: Throwable) {
+            lastError = t
+        }
+
+        // Attempt 2: openFileDescriptor fallback (handles certain OEM/SAF providers)
+        try {
+            val pfd = context.contentResolver.openFileDescriptor(uri, "r")
+            if (pfd != null) {
+                return pfd.use { descriptor ->
+                    FileInputStream(descriptor.fileDescriptor).use { fis ->
+                        readBoundedBytes(fis)
+                    }
+                }
+            }
+        } catch (se: SecurityException) {
+            throw se
+        } catch (t: Throwable) {
+            lastError = t
+        }
+
+        throw lastError ?: IllegalStateException(
+            "Unable to open selected image. Try choosing it with Browse Files."
+        )
+    }
+
+    private fun readBoundedBytes(input: InputStream): ByteArray {
+        val buffer = ByteArray(16 * 1024)
+        val baos = ByteArrayOutputStream()
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read == -1) break
+            total += read
+            if (total > MAX_SOURCE_BYTES) {
+                throw IllegalArgumentException("Selected image exceeds the 25 MB safety limit.")
+            }
+            baos.write(buffer, 0, read)
+        }
+        return baos.toByteArray()
     }
 
     /**
@@ -110,6 +186,7 @@ object LogoProcessor {
             canvas.drawBitmap(source, srcRect, dstRect, paint)
 
             val baos = ByteArrayOutputStream()
+            // PNG ignores quality param, kept lossless for Billuminati Web compatibility.
             output.compress(Bitmap.CompressFormat.PNG, 100, baos)
             val encoded = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
             "data:image/png;base64,$encoded"
@@ -142,8 +219,6 @@ object LogoProcessor {
             bitmap
         }
     }
-
-    private const val MAX_LOGO_BASE64_CHARS = 10_000_000 // ~7.5 MB binary limit
 
     fun decodeDataUrlToBitmap(dataUrl: String?, maxSide: Int = 1024): Bitmap? {
         if (dataUrl.isNullOrBlank()) return null
