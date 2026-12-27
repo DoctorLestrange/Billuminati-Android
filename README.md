@@ -13,7 +13,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-18181B?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-18181B?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 [![Storage](https://img.shields.io/badge/Storage-Room%20SQLite%20%2B%20DataStore-18181B?style=flat-square)](https://developer.android.com/training/data-storage/room)
-[![Privacy](https://img.shields.io/badge/Permissions-Zero%20Runtime%20Permissions-065F46?style=flat-square)](#privacy--permissions)
+[![Privacy](https://img.shields.io/badge/Network-100%25%20Offline-065F46?style=flat-square)](#privacy--permissions)
 [![License](https://img.shields.io/badge/License-MIT-18181B?style=flat-square)](LICENSE)
 
 </div>
@@ -62,7 +62,7 @@ It preserves Billuminati's **neutral graphite drafting-paper aesthetic** (zero b
 ### Offline-First Storage, Catalog & Portable Backups
 - **Local Room SQLite + DataStore**: Invoices, reusable HSN/SKU catalog presets (create, edit, and confirmation-guarded delete), and default seller/bank profiles live locally in Room SQLite; theme and onboarding preferences live in Jetpack DataStore.
 - **Cross-Platform JSON Backup & Restore**: Export and import portable JSON backups compatible with Billuminati Web (null-tolerant parsing, partial tax-split recovery, 25 MB safety limit, and atomic transactional **Merge** or confirmation-guarded **Replace All**).
-- **Seller Logo Studio**: Zero-permission Android Photo Picker; safely decodes EXIF-oriented images against OOM and normalizes to a crisp `512×512` square PNG.
+- **Seller Logo Studio**: Choose from **Photos & Gallery** (`PickVisualMedia`) or **Browse Files** (`OpenDocument` / `GetContent` fallback) with automatic scoped media permission retry on `SecurityException`; single-pass EXIF-aware decode normalized to a crisp `512×512` square PNG.
 
 ---
 
@@ -174,7 +174,7 @@ When configured, every push to `main` and every `v*` tag automatically builds, s
 
 | Capability | Android API Used | Runtime Permission Required |
 |---|---|---|
-| Logo Selection | `ActivityResultContracts.PickVisualMedia` (Android Photo Picker) | **None** |
+| Logo Selection | **Photos & Gallery** (`PickVisualMedia`), **Browse Files** (`OpenDocument` / `GetContent` fallback) | Scoped media (`READ_MEDIA_IMAGES` / `READ_MEDIA_VISUAL_USER_SELECTED`, or `READ_EXTERNAL_STORAGE` on API ≤ 32) — requested only if needed |
 | Save PDF / Export JSON | `ActivityResultContracts.CreateDocument` (SAF) | **None** |
 | Import JSON Backup | `ActivityResultContracts.OpenDocument` (SAF) | **None** |
 | Share PDF / JSON | `androidx.core.content.FileProvider` (cache sandbox) | **None** |

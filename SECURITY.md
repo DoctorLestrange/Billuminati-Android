@@ -5,7 +5,7 @@
 Billuminati for Android is built to protect sensitive business and financial data by design:
 
 - **100% Offline Local Storage**: Invoices, buyer/seller GSTINs, bank remittance details, and catalog presets are stored solely in the device's private Room SQLite database and Jetpack DataStore.
-- **Zero Runtime Permissions**: No broad storage (`READ_EXTERNAL_STORAGE`, `READ_MEDIA_*`), location, contacts, or camera permissions are declared or requested.
+- **Minimal Scoped Permissions**: No `INTERNET`, location, contacts, camera, or broad storage (`MANAGE_EXTERNAL_STORAGE`) permissions are declared. Scoped read-only media permissions (`READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`, or `READ_EXTERNAL_STORAGE` on API ≤ 32) are requested on demand only when an OEM/legacy picker requires them to read a selected seller logo.
 - **Sandboxed File Sharing**: Exported PDFs are shared exclusively via a non-exported `FileProvider` restricted to the app's `cache/exports/` directory, with stale files automatically purged.
 - **No Telemetry or Remote Calls**: The app performs zero background network synchronization or analytics collection.
 
