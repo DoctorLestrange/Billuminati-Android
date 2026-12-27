@@ -1,197 +1,210 @@
 <div align="center">
 
-<img src="app/src/main/res/drawable/ic_billuminati_icon.png" alt="Billuminati Logo" width="96" height="96" />
+<a href="../../releases/latest">
+  <img src="assets/billuminati_logo_banner.svg" alt="Billuminati — Indian GST Billing" width="760" />
+</a>
 
-# Billuminati for Android
+<br />
 
-**Offline-First Indian GST Tax Invoice & Billing Studio — Built 100% Native with Kotlin & Jetpack Compose**
+### Offline-First Indian GST Tax Invoice & Billing Studio for Android
 
-*by [DoctorLestrange](https://github.com/DoctorLestrange)*
+*100% Native Kotlin · Jetpack Compose · Material 3 · Vector IBM Plex Serif PDFs*
 
-[![Release](https://img.shields.io/badge/Release-v0.2.2-18181B?style=flat-square&logo=github)](../../releases/tag/v0.2.2)
-[![Platform](https://img.shields.io/badge/Platform-Android%207.0%2B%20(API%2024–36)-18181B?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-18181B?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-18181B?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
-[![Storage](https://img.shields.io/badge/Storage-Room%20SQLite%20%2B%20DataStore-18181B?style=flat-square)](https://developer.android.com/training/data-storage/room)
-[![Privacy](https://img.shields.io/badge/Network-100%25%20Offline-065F46?style=flat-square)](#privacy--permissions)
-[![License](https://img.shields.io/badge/License-MIT-18181B?style=flat-square)](LICENSE)
+<p>
+  <a href="../../releases/tag/v0.3.0"><img src="https://img.shields.io/badge/release-v0.3.0-F29B11?style=for-the-badge&logo=github&logoColor=white" alt="Release v0.3.0" /></a>
+  <a href="https://developer.android.com"><img src="https://img.shields.io/badge/Android-7.0%2B_(API_24–36)-459B49?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" /></a>
+  <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-2.4.21-18181B?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin 2.4.21" /></a>
+  <a href="https://developer.android.com/compose"><img src="https://img.shields.io/badge/Compose-Material_3-18181B?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose Material 3" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-18181B?style=for-the-badge" alt="MIT License" /></a>
+</p>
+
+<p>
+  <a href="#-download">Download APK</a> •
+  <a href="#-features">Features</a> •
+  <a href="#-architecture">Architecture</a> •
+  <a href="#-build--test">Build & Test</a> •
+  <a href="#-privacy--permissions">Privacy</a> •
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
 </div>
 
 ---
 
-## Download APK
+## ⚡ Why Billuminati?
 
-Ready-to-install Android APKs (plus `SHA256SUMS.txt` verification checksums) are built and verified automatically by GitHub Actions on every push to `main` and every version tag (`v*`):
+**Billuminati** (`com.doctorlestrange.billuminati`) is a fast, private, completely offline Indian GST invoicing studio built natively from the ground up with **Kotlin**, **Jetpack Compose**, **Room SQLite**, and Android's native **PdfDocument / PdfRenderer / PrintManager** pipeline.
 
-1. Open [**Releases -> Latest**](../../releases/latest).
-2. Download **`Billuminati-v0.2.2.apk`** onto your Android 7.0+ (API 24+) device.
-3. Tap the downloaded APK to install (enable *Install unknown apps* if prompted).
-
----
-
-## Overview
-
-**Billuminati** (`com.doctorlestrange.billuminati`) is a fast, private, completely offline Indian GST invoicing studio for native Android. Engineered with calculation parity to the [Billuminati web app](https://github.com/DoctorLestrange/Billuminati), it is built natively with **Kotlin**, **Jetpack Compose**, **Material Design 3**, **Room SQLite**, and Android's native **PdfDocument / PdfRenderer / PrintManager** pipeline — with no WebView, no ads, no analytics, and no cloud lock-in.
-
-It preserves Billuminati's **neutral graphite drafting-paper aesthetic** (zero blue tint in Light and Dark themes, subtle `24dp` square drafting grid, and a bundled four-font editorial typography system) inside a mobile-first Android UX tailored for phones, foldables, and tablets.
+- **No WebView. No cloud. No ads. No analytics. No `INTERNET` permission.**
+- **Calculation parity** with the [Billuminati web app](https://github.com/DoctorLestrange/Billuminati) and cross-platform JSON backup/restore.
+- **Drafting-paper aesthetic** — pure neutral graphite Light & Dark themes, GPU-cached `24dp` square grid, and bundled editorial typography (`Plus Jakarta Sans`, `Lora`, `JetBrains Mono`, and `IBM Plex Serif`).
 
 ---
 
-## Key Features
+## 📥 Download
 
-### Accurate Indian GST & Bidirectional Billing Engine
-- **Tax Regimes**: Full support for **CGST + SGST** (intra-state), **IGST** (inter-state), and **GST Exempt** invoicing, with automatic per-slab GST breakdown summaries.
-- **Bidirectional Reverse Pricing**: Enter any one of **Tax-Exclusive Rate**, **Tax-Inclusive Rate**, **Line Taxable Value**, or **Final Line Total** — dependent fields recalculate with penny-accurate precision, including fractional quantities (e.g., `0.5 kg`) and 25 Indian packaging units.
-- **Pre-Tax Discount Calibration**: Per-item and invoice-level discounts are deducted from taxable value **before GST** using tax-factor calibration so entering a ₹ discount reduces the final post-tax total by the exact entered rupee amount while keeping CGST, SGST, and IGST splits compliant.
-- **Round-Off & Indian Numbering**: Optional automatic half-up ₹ round-off and Indian numbering-system **Amount in Words** (Lakhs / Crores / Paise).
-- **Walk-In & B2B Buyers**: Cash / Counter Sale toggle, whitespace-safe 15-character GSTIN and 11-character IFSC hints, PO reference tracking, and payment status workflows (`Paid`, `Pending`, `Overdue`).
+Signed, **R8-minified** release builds (`.apk` and `.aab`, plus `SHA256SUMS.txt`) are built and published automatically by GitHub Actions on every push to `main` and every `v*` tag.
 
-### Mobile-First Android UX & Adaptive Layouts
-- **Compact Ledger Overview**: Hero revenue card with tappable `Paid`, `Pending`, and `Overdue` status counters, search/filter/sort sheet, date-range presets/picker, and quick actions (`Edit`, `PDF`, `Duplicate`, `Delete`).
-- **3-Tab Phone Invoice Editor**: Focused **`Details` · `Items` · `Totals`** tabs with a sticky bottom Save/Total bar and slide-up **Line Item Editor Sheet**.
-- **Tablet & Foldable Adaptive UI**: Upgrades automatically to a side `NavigationRail` and two-pane Invoice Editor with a sticky live Financial Summary (`>= 840dp`).
-- **Unsaved-Changes Guard**: Intercepts system Back presses and navigation exits when unsaved edits exist, offering Save & Exit, Discard, or Keep Editing.
+> **[Download Latest Release — Billuminati v0.3.0](../../releases/latest)**
 
-### Native `IBM Plex Serif` PDF Studio & Printing
-- **Direct Vector PDF Generation**: Uses Android's native `PdfDocument`, `Canvas`, and `StaticLayout` — renders crisp, vector-sharp GST tax invoices in **IBM Plex Serif** with atomic temp-file writes.
-- **Collision-Free Pagination**: Pre-measured `StaticLayout` line-item pagination, line-by-line pagination for long notes/terms, wrapped seller/buyer headers, UPI-only or full bank account blocks, and dynamic font-fitting (`drawFittedText`).
-- **Customizable Page Studio**: Live multi-page preview with pinch-to-zoom, pan, floating zoom controls, and a slide-up sheet for paper size (`A4`, `Letter`, `Legal`), orientation (`Portrait`, `Landscape`), margin presets (`Compact`, `Standard`, `Wide`), 5 executive accent colors, column visibility toggles, signatory label, and footer note.
-- **Native Export & Printing**: Save directly via Android's Storage Access Framework (`CreateDocument`), share through sandboxed `FileProvider`, or print via `PrintManager`.
-
-### Offline-First Storage, Catalog & Portable Backups
-- **Local Room SQLite + DataStore**: Invoices, reusable HSN/SKU catalog presets (create, edit, and confirmation-guarded delete), and default seller/bank profiles live locally in Room SQLite; theme and onboarding preferences live in Jetpack DataStore.
-- **Cross-Platform JSON Backup & Restore**: Export and import portable JSON backups compatible with Billuminati Web (null-tolerant parsing, partial tax-split recovery, 25 MB safety limit, and atomic transactional **Merge** or confirmation-guarded **Replace All**).
-- **Seller Logo Studio**: Choose from **Photos & Gallery** (`PickVisualMedia`) or **Browse Files** (`OpenDocument` / `GetContent` fallback) with automatic scoped media permission retry on `SecurityException`; single-pass EXIF-aware decode normalized to a crisp `512×512` square PNG.
+1. Download **`Billuminati-v0.3.0.apk`** onto any Android 7.0+ (API 24+) device.
+2. Tap to install (enable *Install unknown apps* if prompted).
+3. *(Optional)* Verify integrity against **`SHA256SUMS.txt`**.
 
 ---
 
-## Architecture
+## ✨ Features
 
-Billuminati follows **MVVM + Clean Layer Separation** with unidirectional state flow (`StateFlow` + `collectAsStateWithLifecycle`).
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🧮 Indian GST Billing Engine</h3>
+      <ul>
+        <li><strong>Tax Regimes:</strong> <code>CGST + SGST</code>, <code>IGST</code>, and <code>GST Exempt</code> with per-slab breakdowns.</li>
+        <li><strong>Bidirectional Pricing:</strong> Edit Tax-Excl Rate, Tax-Incl Rate, Taxable Value, or Final Line Total — every field updates with penny accuracy.</li>
+        <li><strong>Pre-Tax Discounts:</strong> Per-item & invoice-level ₹ discounts calibrated before GST so post-tax totals drop by the exact entered amount.</li>
+        <li><strong>INR Formatting:</strong> Half-up round-off, Indian numbering words (Lakhs / Crores / Paise), fractional quantities & 25 packaging units.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>📄 Native Vector PDF Studio</h3>
+      <ul>
+        <li><strong>Sharp Vector Output:</strong> Native <code>PdfDocument</code> + <code>StaticLayout</code> strictly in <strong>IBM Plex Serif</strong> with atomic temp-file writes.</li>
+        <li><strong>Collision-Free Pagination:</strong> Wrapped headers, dynamic font-fitting GST tables, UPI-only or full bank blocks, and line-by-line pagination for long notes/terms.</li>
+        <li><strong>Live Preview & Customization:</strong> Pinch-to-zoom preview, <code>A4</code> / <code>Letter</code> / <code>Legal</code>, Portrait / Landscape, 3 margin presets, 5 accent colors, and column toggles.</li>
+        <li><strong>Export & Print:</strong> Save via SAF, share via sandboxed <code>FileProvider</code>, or print via <code>PrintManager</code>.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>📱 Fast, Adaptive Android UI</h3>
+      <ul>
+        <li><strong>Phone-First Editor:</strong> Focused <strong>Details · Items · Totals</strong> tabs with sticky Grand Total/Save bar and slide-up Line Item Editor sheet.</li>
+        <li><strong>Tablet & Foldable Ready:</strong> Upgrades automatically to a side <code>NavigationRail</code> and two-pane Editor (<code>≥ 840dp</code>).</li>
+        <li><strong>Compact Ledger:</strong> Tappable <code>Paid</code> / <code>Pending</code> / <code>Overdue</code> KPI overview, instant search, date presets, sort sheet & quick actions.</li>
+        <li><strong>Built for Speed:</strong> Decoupled <code>StateFlow</code>s, cached Room JSON parsing, GPU-tiled grid shader, O(1) logo cache keys, and smooth loading indicators.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>💾 Offline Storage, Catalog & Backups</h3>
+      <ul>
+        <li><strong>Local First:</strong> Room SQLite + Jetpack DataStore keep invoices, catalog presets, seller profile & preferences solely on-device.</li>
+        <li><strong>Reusable Catalog:</strong> Create, edit, and confirmation-guarded delete HSN/SKU presets for 1-tap invoice entry.</li>
+        <li><strong>Cross-Platform JSON Backup:</strong> Null-tolerant & partial-tax-split-safe import/export compatible with Billuminati Web (<code>Merge</code> or guarded <code>Replace All</code>).</li>
+        <li><strong>Logo Studio:</strong> Pick from <strong>Photos & Gallery</strong> or <strong>Browse Files</strong>; single-pass EXIF-aware decode normalized to <code>512×512</code> PNG.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 🏗 Architecture
+
+MVVM with clean layer separation and unidirectional state flow (`StateFlow` + `collectAsStateWithLifecycle`):
 
 ```text
 app/src/main/java/com/doctorlestrange/billuminati/
-├── MainActivity.kt                  # Edge-to-edge host, adaptive nav (BottomBar / NavigationRail)
+├── MainActivity.kt                  # Edge-to-edge host, adaptive nav, GPU-cached grid layer
 ├── domain/
-│   ├── model/BillingModels.kt       # Moshi-annotated domain models, GST enums, PDF page options
-│   └── engine/BillingEngine.kt      # Pure Kotlin GST math, pre-tax discount calibration, INR words, filter & sort
+│   ├── model/BillingModels.kt       # Moshi models, GST enums, packaging units, PDF options
+│   └── engine/BillingEngine.kt      # Pure Kotlin GST math, pre-tax discounts, INR words, filter/sort
 ├── data/
-│   ├── local/                       # Room database, DAO, entities, and Jetpack DataStore preferences
-│   ├── backup/BackupSerializer.kt   # Null- & partial-field-tolerant JSON serializer (Billuminati Web compatible)
-│   └── repository/                  # Single source of truth coordinating Room & DataStore
+│   ├── local/                       # Room database, DAO, entities & DataStore preferences
+│   ├── backup/BackupSerializer.kt   # Null- & partial-field-tolerant JSON backup engine
+│   └── repository/                  # Cached invoice parsing & single source of truth
 ├── service/
-│   ├── InvoicePdfGenerator.kt       # Native PdfDocument + StaticLayout vector GST invoice renderer
-│   ├── PdfExportHelper.kt           # PdfRenderer rasterization, FileProvider sharing & PrintManager
-│   └── LogoProcessor.kt             # Signature-checked, OOM-safe EXIF decode & 512px square PNG encoder
+│   ├── InvoicePdfGenerator.kt       # Atomic native PdfDocument + StaticLayout renderer
+│   ├── PdfExportHelper.kt           # PdfRenderer rasterizer, FileProvider sharing & PrintManager
+│   └── LogoProcessor.kt             # Single-pass EXIF-safe decode & 512×512 square PNG encoder
 └── ui/
-    ├── theme/                       # Neutral graphite ColorScheme & 4 bundled local font families
-    ├── viewmodel/                   # Unidirectional UI state, mutex-guarded saves, monotonic invoice numbering
-    ├── components/                  # Section cards, focus-safe numeric inputs, date picker, Line Item Editor sheet
-    └── screens/                     # Dashboard, Invoice Editor, PDF Preview & Settings, Catalog, Settings
+    ├── theme/                       # Neutral graphite ColorScheme, tiled grid shader & 4 local fonts
+    ├── viewmodel/                   # Decoupled StateFlows, mutex-guarded saves & invoice numbering
+    ├── components/                  # Loading screen, logo picker, focus-safe inputs & Line Item sheet
+    └── screens/                     # Dashboard, Editor, PDF Preview/Settings, Catalog & Settings
 ```
 
 ---
 
-## Tech Stack
+## 🛠 Tech Stack
 
 | Layer | Technology |
 |---|---|
-| **Language** | Kotlin `2.4.21` |
-| **UI Framework** | Jetpack Compose (`BOM 2024.09.00`) + Material Design 3 |
+| **Language** | Kotlin `2.4.21` (Java 11 bytecode) |
+| **UI** | Jetpack Compose (`BOM 2024.09.00`) · Material Design 3 |
 | **Navigation** | Navigation Compose `2.8.9` |
-| **Local Database** | Room `2.7.0` (SQLite + KSP `2.3.5`) |
-| **Preferences** | Jetpack DataStore Preferences `1.1.7` |
+| **Persistence** | Room `2.7.0` (SQLite + KSP `2.3.5`) · DataStore Preferences `1.1.7` |
 | **Serialization** | Moshi `1.15.2` (KSP codegen) |
-| **Concurrency** | Kotlin Coroutines & Flow `1.10.2` |
-| **PDF & Printing** | Android `PdfDocument`, `PdfRenderer`, `PrintManager`, `FileProvider` |
-| **Release Shrinking** | R8 (`isMinifyEnabled = true`, `isShrinkResources = true`) |
-| **Testing** | JUnit 4, Robolectric `4.16.1`, Compose UI Test, Coroutines Test |
-| **Build System** | Android Gradle Plugin `9.1.1` + Gradle `9.3.1` |
+| **Async** | Kotlin Coroutines & Flow `1.10.2` |
+| **PDF / Print** | Android `PdfDocument`, `PdfRenderer`, `PrintManager`, `FileProvider` |
+| **Optimization** | R8 code & resource shrinking (`isMinifyEnabled = true`, `isShrinkResources = true`) |
+| **Testing** | JUnit 4 · Robolectric `4.16.1` · Compose UI Test · Coroutines Test |
+| **Build** | Android Gradle Plugin `9.1.1` · Gradle `9.3.1` |
 
 ---
 
-## Getting Started
+## 🚀 Build & Test
 
 ### Prerequisites
 - **Android Studio** Ladybug / Meerkat or newer
-- **JDK 21** (Java 11 bytecode target)
+- **JDK 21**
 - **Android SDK 36.1** (`compileSdk = 36` minor 1, `targetSdk = 36`, `minSdk = 24`)
-
-### Clone, Build & Test
 
 ```bash
 git clone https://github.com/DoctorLestrange/Billuminati-Android.git
 cd Billuminati-Android
 
-# Build debug APK (uses your local Android default debug keystore automatically)
+# Debug APK (uses default Android debug keystore automatically)
 gradle :app:assembleDebug
 
-# Run all JVM unit, Room, PDF, and Robolectric Compose UI tests
+# Unit, Room, PDF & Robolectric Compose UI tests
 gradle :app:testDebugUnitTest
 
-# Run Android Lint verification
+# Android Lint
 gradle :app:lintDebug
 ```
 
----
+### Signed Release Builds & CI
 
-## Release Builds & Signing
+Release builds enable R8 shrinking and read signing credentials strictly from environment variables:
 
-`app/build.gradle.kts` enables **R8 code shrinking and resource shrinking** for release builds and reads signing credentials exclusively from environment variables — never commit keystores or passwords to version control.
+```bash
+export KEYSTORE_PATH="/absolute/path/to/billuminati-release.jks"
+export KEY_ALIAS="upload"
+export STORE_PASSWORD="your-store-password"
+export KEY_PASSWORD="your-key-password"
 
-1. Generate an upload keystore:
-   ```bash
-   keytool -genkeypair -v -keystore billuminati-release.jks -storetype PKCS12 \
-     -keyalg RSA -keysize 4096 -validity 10000 -alias upload
-   ```
-2. Export signing environment variables and build the signed release APK & AAB:
-   ```bash
-   export KEYSTORE_PATH="/absolute/path/to/billuminati-release.jks"
-   export KEY_ALIAS="upload"
-   export STORE_PASSWORD="your-store-password"
-   export KEY_PASSWORD="your-key-password"
+gradle :app:assembleRelease :app:bundleRelease
+```
 
-   gradle :app:assembleRelease :app:bundleRelease
-   ```
+For automated GitHub Releases, configure these secrets under **Settings → Secrets and variables → Actions**:
 
-### Automated GitHub Actions Signing Secrets
-
-Add these repository secrets under **Settings -> Secrets and variables -> Actions -> New repository secret**:
-
-| Secret Name | Value |
+| Secret | Purpose |
 |---|---|
-| `RELEASE_KEYSTORE_BASE64` | Single-line Base64-encoded contents of `billuminati-release.jks` |
+| `RELEASE_KEYSTORE_BASE64` | Single-line Base64 contents of your `.jks` keystore |
 | `STORE_PASSWORD` | Keystore password |
 | `KEY_PASSWORD` | Key password |
-| `KEY_ALIAS` | Key alias (defaults to `upload` if omitted) |
+| `KEY_ALIAS` | Key alias (defaults to `upload`) |
 
-When configured, every push to `main` and every `v*` tag automatically builds, signs, checksums (`SHA256SUMS.txt`), and publishes both `.apk` and `.aab` release artifacts under **GitHub Releases**.
+CI decodes the keystore strictly into `$RUNNER_TEMP`, verifies it with `keytool -storepass:env` and `apksigner`, publishes **`Billuminati-v<version>.apk`**, **`Billuminati-v<version>.aab`**, and **`SHA256SUMS.txt`**, and cleans up the temporary keystore afterward.
 
 ---
 
-## Privacy & Permissions
+## 🔒 Privacy & Permissions
 
-| Capability | Android API Used | Runtime Permission Required |
+| Capability | Android API Used | Permission |
 |---|---|---|
-| Logo Selection | **Photos & Gallery** (`PickVisualMedia`), **Browse Files** (`OpenDocument` / `GetContent` fallback) | Scoped media (`READ_MEDIA_IMAGES` / `READ_MEDIA_VISUAL_USER_SELECTED`, or `READ_EXTERNAL_STORAGE` on API ≤ 32) — requested only if needed |
-| Save PDF / Export JSON | `ActivityResultContracts.CreateDocument` (SAF) | **None** |
-| Import JSON Backup | `ActivityResultContracts.OpenDocument` (SAF) | **None** |
-| Share PDF / JSON | `androidx.core.content.FileProvider` (cache sandbox) | **None** |
-| Print Invoice | `android.print.PrintManager` | **None** |
-| Network / Analytics | None (100% offline) | **None** |
+| Logo Selection | **Photos & Gallery** (`PickVisualMedia`), **Browse Files** (`OpenDocument` / `GetContent`) | Scoped read-only media (`READ_MEDIA_IMAGES` / `READ_MEDIA_VISUAL_USER_SELECTED`, or `READ_EXTERNAL_STORAGE` on API ≤ 32) — requested only if needed |
+| Save PDF / Export JSON | `CreateDocument` (SAF) | **None** |
+| Import JSON Backup | `OpenDocument` (SAF) | **None** |
+| Share PDF / JSON | Sandboxed `FileProvider` | **None** |
+| Print Invoice | `PrintManager` | **None** |
+| Network / Telemetry | None (100% offline) | **None** (`INTERNET` not declared) |
 
 ---
 
-## Contributing & Community
+## 🤝 Contributing & License
 
-- Read [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and PR checklist.
-- Review our [Code of Conduct](CODE_OF_CONDUCT.md).
-- Report security issues privately as described in [SECURITY.md](SECURITY.md).
-- See [CHANGELOG.md](CHANGELOG.md) for release history.
-
----
-
-## License
-
-This project is licensed under the **MIT License** — Copyright (c) 2026 **DoctorLestrange**. See [LICENSE](LICENSE).
+- [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md)
+- Licensed under the **MIT License** — Copyright © 2026 **[DoctorLestrange](https://github.com/DoctorLestrange)**. See [LICENSE](LICENSE).

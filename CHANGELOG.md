@@ -5,6 +5,30 @@ All notable changes to **Billuminati for Android** will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-27
+
+### Added
+- **New Billuminati Brand Identity & Adaptive Icons**:
+  - Added vector brand assets (`assets/billuminati_logo_icon.svg` and `assets/billuminati_logo_banner.svg`).
+  - Regenerated crisp `ic_billuminati_icon.png` (`512×512`, 8× smaller), Android 8+ adaptive launcher icons (`mipmap-anydpi-v26/ic_launcher.xml` & `ic_launcher_round.xml`), `drawable-nodpi/ic_launcher_foreground.png`, and legacy `mdpi`–`xxxhdpi` mipmaps on a `#FAFAFA` drafting-paper background.
+  - Updated in-app brand marks in the Top App Bar, cold-start Loading Screen, Welcome Dialog, and Settings About card.
+- **Loading Screens & Progress Indicators**:
+  - Added branded `BilluminatiLoadingScreen` while Room loads initial ledger data on cold start.
+  - Added inline spinners for async seller logo decoding/processing and invoice saves, linear progress bars for JSON backup export/import, and a top progress indicator while regenerating an existing PDF preview.
+- **Dual-Source Logo Picker with Permission Fallback**:
+  - Added shared `rememberLogoPicker` offering **Photos & Gallery** (`PickVisualMedia`) and **Browse Files** (`OpenDocument` / `GetContent` fallback), with scoped read-only media permissions (`READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`, `READ_EXTERNAL_STORAGE` on API ≤ 32) requested on demand with automatic retry on `SecurityException`.
+
+### Changed
+- **Major Performance Overhaul**:
+  - Decoupled `ledgerSnapshot`, `catalogFlow`, `defaultsFlow`, and `invoiceCountFlow` in `BilluminatiViewModel` so searches, theme toggles, catalog edits, and seller default updates never recompute GST summaries.
+  - Added an in-memory `ConcurrentHashMap` JSON parse cache in `BilluminatiRepository` so editing one invoice does not re-parse all other invoices.
+  - Replaced the full-screen vector `Path` drafting grid with a single repeated `24dp×24dp` `BitmapShader` quad inside a GPU-cached `graphicsLayer()` sibling box.
+  - Switched `SellerLogoThumbnail` to O(1) compact cache keys (`LruCache` size 8), collapsed Bank & UPI details by default in Settings, memoized Dashboard card metadata, and tightened tab transitions (`90/70ms`).
+- **Modernized README Overhaul**: Refreshed `README.md` with the new banner, clean badges, quick navigation, scannable feature matrix, and updated privacy/permissions table.
+
+### Fixed
+- **Logo Loading Reliability**: Refactored `LogoProcessor.processLogoUri` to read picked URIs in a **single bounded pass** (with `openFileDescriptor("r")` fallback) instead of opening the URI three separate times, eliminating one-shot provider failures and triple-fetch latency.
+
 ## [0.2.2] - 2026-12-27
 
 ### Changed
